@@ -38,9 +38,14 @@ def get_market_data(symbol, days=120):
 
 
 def calculate_indicators(data):
-    if data is None or len(data) < 50:
-        return {}
+    if data is None:
+    return {}
 
+if len(data) < 50:
+    return {
+        "records_received": len(data),
+        "data_status": "INSUFFICIENT"
+    }
     close = data["close"]
 
     sma20 = close.rolling(20).mean().iloc[-1]
