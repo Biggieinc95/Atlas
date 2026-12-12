@@ -1,120 +1,83 @@
-import streamlit as st
-import pandas as pd
+if st.button("Run Market Scan", type="primary"):
 
-from atlas.config import WATCHLIST
-from atlas.broker import get_account_status
-from atlas.engine import analyze_symbol
-from atlas.agents import StrategyAgent
-
-st.set_page_config(
-    page_title="A.T.L.A.S.",
-    page_icon="📈",
-    layout="wide"
-)
-
-st.title("📈 A.T.L.A.S.")
-st.subheader("Autonomous Trading & Learning Analysis System")
-
-st.warning("PAPER TRADING DEVELOPMENT — ORDER EXECUTION DISABLED")
-
-strategy = StrategyAgent()
-
-# Account information
-st.header("Account Overview")
-
-if st.button("Connect to Alpaca"):
-    try:
-        account = get_account_status()
-
-        col1, col2, col3 = st.columns(3)
-
-        col1.metric("Account Status", account["status"])
-        col2.metric("Cash", f"${account['cash']:,.2f}")
-        col3.metric(
-            "Portfolio Value",
-            f"${account['portfolio_value']:,.2f}"
-        )
-
-    except Exception as error:
-        st.error(f"Connection error: {error}")
-
-st.divider()
-
-# Market scanner
-st.header("Market Scanner")
-
-if st.button("Run Market Scan"):
+    st.subheader("Market Scanner")
     results = []
 
-    with st.spinner("Analyzing markets..."):
+    with st.spinner("Scanning market..."):
+
         for symbol in WATCHLIST:
+
             try:
-                analysis = analyze_symbol(symbol)
+                result = analyze_symbol(symbol)
 
-                indicators = analysis.get("indicators", {})
-                
-if indicators and indicators.get("price") is not None:
-    st.write(f"Price: ${indicators['price']}")
-    st.write(f"SMA 20: {indicators['sma20']}")
-    st.write(f"SMA 50: {indicators['sma50']}")
-    st.write(f"RSI: {indicators['rsi']}")
+                indicators = result.get("indicators", {})
 
-elif indicators and indicators.get("data_status") == "INSUFFICIENT":
-    st.warning(
-        f"Only {indicators['records_received']} market-data records received. "
-        "At least 50 are needed."
-    )
-
-else:
-    st.warning("No usable market data received.")  
-
-                else:
+                if not indicators:
                     results.append({
                         "Symbol": symbol,
-                        "Signal": "INSUFFICIENT DATA"
+                        "Price": "N/A",
+                        "SMA 20": "N/A",
+                        "SMA 50": "N/A",
+                        "RSI": "N/A",
+                        "Signal": result.get("signal", "NO DATA"),
+                        "Details": "No usable indicators returned"
                     })
+                    continue
 
-            except Exception as error:
+                price = indicators.get("price")
+                sma20 = indicators.get("sma20")
+                sma50 = indicators.get("sma50")
+                rsi = indicators.get("rsi")
+
+                if None in (price, sma20, sma50, rsi):
+                    signal = "INCOMPLETE DATA"
+                elif sma20 > sma50 and rsi < 70:
+                    signal = "BULLISH"
+                elif sma20 < sma50 and rsi > 30:
+                    signal = "BEARISH"
+                else:
+                    signal = "NEUTRAL"
+
                 results.append({
                     "Symbol": symbol,
-                    "Signal": f"ERROR: {error}"
+                    "Price": price,
+                    "SMA 20": sma20,
+                    "SMA 50": sma50,
+                    "RSI": rsi,
+                    "Signal": signal,
+                    "Details": "Analysis complete"
                 })
 
-    st.session_state["scan_results"] = results
+            except Exception as e:
 
-if "scan_results" in st.session_state:
-    st.dataframe(
-        pd.DataFrame(st.session_state["scan_results"]),
-        use_container_width=True
-    )
+                results.append({
+                    "Symbol": symbol,
+                    "Price": "N/A",
+                    "SMA 20": "N/A",
+                    "SMA 50": "N/A",
+                    "RSI": "N/A",
+                    "Signal": "ERROR",
+                    "Details": str(e)
+                })
 
-st.divider()
+    if results:
 
-# Agent network
-st.header("Agent Network")
+        st.success("Market scan completed.")
 
-agents = [
-    "Market Scanner",
-    "Research Agent",
-    "Technical Analysis Agent",
-    "Strategy Agent",
-    "Risk Management Agent",
-    "Execution Agent",
-    "Portfolio Manager"
-]
+        st.dataframe(
+            results,
+            use_container_width=True,
+            hide_index=True
+        )
 
-for agent in agents:
-    st.write(f"🟢 {agent}")
+        st.subheader("Scan Diagnostics")
 
-st.divider()
-
-st.header("Safety Controls")
-
-st.write("Trading mode: PAPER")
-st.write("Live trading: DISABLED")
-st.write("Order execution: DISABLED")
-
-st.caption(
-    "A.T.L.A.S. is experimental software. "
-    "Signals are educational and do not guarantee profitability."
-)
+        for result in results:
+            if result["Signal"] in [
+                "ERROR",
+                "INCOMPLETE DATA",
+                "NO_DATA"
+            ]:
+                st.warning(
+                    f"{result['Symbol']}: {result['Details']}"
+                )
