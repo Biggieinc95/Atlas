@@ -1,7 +1,9 @@
 import pandas as pd
 
+from datetime import datetime, timedelta, timezone
 from alpaca.data.requests import StockBarsRequest
 from alpaca.data.timeframe import TimeFrame
+from alpaca.data.enums import DataFeed
 
 from atlas.broker import get_data_client
 
@@ -9,10 +11,16 @@ from atlas.broker import get_data_client
 def get_market_data(symbol, days=120):
     client = get_data_client()
 
+    end = datetime.now(timezone.utc)
+    start = end - timedelta(days=days * 2)
+
     request = StockBarsRequest(
         symbol_or_symbols=symbol,
         timeframe=TimeFrame.Day,
-        limit=days
+        start=start,
+        end=end,
+        limit=days,
+        feed=DataFeed.IEX
     )
 
     bars = client.get_stock_bars(request).df
@@ -21,7 +29,10 @@ def get_market_data(symbol, days=120):
         return pd.DataFrame()
 
     if isinstance(bars.index, pd.MultiIndex):
-        bars = bars.xs(symbol)
+        try:
+            bars = bars.xs(symbol)
+        except KeyError:
+            return pd.DataFrame()
 
     return bars
 
@@ -36,17 +47,16 @@ def calculate_indicators(data):
     sma50 = close.rolling(50).mean().iloc[-1]
 
     delta = close.diff()
-
     gains = delta.clip(lower=0)
     losses = -delta.clip(upper=0)
 
-    avg_gain = gains.rolling(14).mean()
-    avg_loss = losses.rolling(14).mean()
+    avg_gain = gains.rolling(14).mean().iloc[-1]
+    avg_loss = losses.rolling(14).mean().iloc[-1]
 
-    if avg_loss.iloc[-1] == 0:
+    if avg_loss == 0:
         rsi = 100.0
     else:
-        rs = avg_gain.iloc[-1] / avg_loss.iloc[-1]
+        rs = avg_gain / avg_loss
         rsi = 100 - (100 / (1 + rs))
 
     return {
@@ -61,10 +71,7 @@ def analyze_symbol(symbol):
     data = get_market_data(symbol)
 
     if data.empty:
-        return {
-            "symbol": symbol,
-            "signal": "NO_DATA"
-        }
+        return {"symbol": symbol, "signal": "NO_DATA"}
 
     indicators = calculate_indicators(data)
 
