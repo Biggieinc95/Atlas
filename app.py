@@ -1,6 +1,10 @@
 import streamlit as st
 import pandas as pd
-from datetime import datetime
+
+from atlas.config import WATCHLIST
+from atlas.broker import get_account_status
+from atlas.engine import analyze_symbol
+from atlas.agents import StrategyAgent
 
 st.set_page_config(
     page_title="A.T.L.A.S.",
@@ -11,38 +15,80 @@ st.set_page_config(
 st.title("📈 A.T.L.A.S.")
 st.subheader("Autonomous Trading & Learning Analysis System")
 
-st.caption("Version 0.1 | Paper Trading Development")
+st.warning("PAPER TRADING DEVELOPMENT — ORDER EXECUTION DISABLED")
+
+strategy = StrategyAgent()
+
+# Account information
+st.header("Account Overview")
+
+if st.button("Connect to Alpaca"):
+    try:
+        account = get_account_status()
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Account Status", account["status"])
+        col2.metric("Cash", f"${account['cash']:,.2f}")
+        col3.metric(
+            "Portfolio Value",
+            f"${account['portfolio_value']:,.2f}"
+        )
+
+    except Exception as error:
+        st.error(f"Connection error: {error}")
 
 st.divider()
 
-# System status
-st.header("System Status")
+# Market scanner
+st.header("Market Scanner")
 
-col1, col2, col3 = st.columns(3)
+if st.button("Run Market Scan"):
+    results = []
 
-col1.metric("Trading Mode", "PAPER")
-col2.metric("Live Trading", "DISABLED")
-col3.metric("System", "INITIALIZING")
+    with st.spinner("Analyzing markets..."):
+        for symbol in WATCHLIST:
+            try:
+                analysis = analyze_symbol(symbol)
+
+                indicators = analysis.get("indicators", {})
+
+                if indicators:
+                    signal = strategy.decide(indicators)
+
+                    results.append({
+                        "Symbol": symbol,
+                        "Price": indicators["price"],
+                        "SMA20": indicators["sma20"],
+                        "SMA50": indicators["sma50"],
+                        "RSI": indicators["rsi"],
+                        "Signal": signal
+                    })
+
+                else:
+                    results.append({
+                        "Symbol": symbol,
+                        "Signal": "INSUFFICIENT DATA"
+                    })
+
+            except Exception as error:
+                results.append({
+                    "Symbol": symbol,
+                    "Signal": f"ERROR: {error}"
+                })
+
+    st.session_state["scan_results"] = results
+
+if "scan_results" in st.session_state:
+    st.dataframe(
+        pd.DataFrame(st.session_state["scan_results"]),
+        use_container_width=True
+    )
 
 st.divider()
 
-# Watchlist
-st.header("Market Watchlist")
-
-watchlist = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA"]
-
-st.dataframe(
-    pd.DataFrame({
-        "Symbol": watchlist,
-        "Status": ["Awaiting scan"] * len(watchlist)
-    }),
-    use_container_width=True
-)
-
-st.divider()
-
-# AI agents
-st.header("A.T.L.A.S. Agent Network")
+# Agent network
+st.header("Agent Network")
 
 agents = [
     "Market Scanner",
@@ -55,20 +101,17 @@ agents = [
 ]
 
 for agent in agents:
-    st.write("🟡 " + agent + " — Awaiting initialization")
+    st.write(f"🟢 {agent}")
 
 st.divider()
 
-st.header("Trading Safety")
+st.header("Safety Controls")
 
-st.warning(
-    "Paper trading only. No real-money orders are enabled."
-)
-
-st.write("Maximum order value: $25")
-st.write("Maximum daily orders: 2")
+st.write("Trading mode: PAPER")
+st.write("Live trading: DISABLED")
+st.write("Order execution: DISABLED")
 
 st.caption(
-    "Last dashboard update: "
-    + datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    "A.T.L.A.S. is experimental software. "
+    "Signals are educational and do not guarantee profitability."
 )
