@@ -1,6 +1,7 @@
 import pandas as pd
 
 from datetime import datetime, timedelta, timezone
+
 from alpaca.data.requests import StockBarsRequest
 from alpaca.data.timeframe import TimeFrame
 from alpaca.data.enums import DataFeed
@@ -9,6 +10,7 @@ from atlas.broker import get_data_client
 
 
 def get_market_data(symbol, days=120):
+
     client = get_data_client()
 
     end = datetime.now(timezone.utc)
@@ -38,14 +40,27 @@ def get_market_data(symbol, days=120):
 
 
 def calculate_indicators(data):
-    if data is None:
-    return {}
 
-if len(data) < 50:
-    return {
-        "records_received": len(data),
-        "data_status": "INSUFFICIENT"
-    }
+    if data is None:
+        return {
+            "data_status": "NO_DATA",
+            "records_received": 0
+        }
+
+    records = len(data)
+
+    if records == 0:
+        return {
+            "data_status": "NO_DATA",
+            "records_received": 0
+        }
+
+    if records < 50:
+        return {
+            "data_status": "INSUFFICIENT",
+            "records_received": records
+        }
+
     close = data["close"]
 
     sma20 = close.rolling(20).mean().iloc[-1]
@@ -65,6 +80,8 @@ if len(data) < 50:
         rsi = 100 - (100 / (1 + rs))
 
     return {
+        "data_status": "OK",
+        "records_received": records,
         "price": round(float(close.iloc[-1]), 2),
         "sma20": round(float(sma20), 2),
         "sma50": round(float(sma50), 2),
@@ -73,14 +90,23 @@ if len(data) < 50:
 
 
 def analyze_symbol(symbol):
-    data = get_market_data(symbol)
 
-    if data.empty:
-        return {"symbol": symbol, "signal": "NO_DATA"}
+    try:
+        data = get_market_data(symbol)
 
-    indicators = calculate_indicators(data)
+        indicators = calculate_indicators(data)
 
-    return {
-        "symbol": symbol,
-        "indicators": indicators
-    }
+        return {
+            "symbol": symbol,
+            "indicators": indicators
+        }
+
+    except Exception as e:
+
+        return {
+            "symbol": symbol,
+            "indicators": {
+                "data_status": "ERROR",
+                "error": str(e)
+            }
+        }
