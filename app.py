@@ -82,6 +82,9 @@ if st.button("Run Market Scan", type="primary"):
            elif indicators.get("data_status") == "ERROR":
 
     results.append({
+elif indicators.get("data_status") == "ERROR":
+
+    results.append({
         "Symbol": symbol,
         "Price": "N/A",
         "SMA 20": "N/A",
@@ -90,7 +93,6 @@ if st.button("Run Market Scan", type="primary"):
         "Signal": "ERROR",
         "Details": indicators.get("error", "Unknown error")
     })
-
                 else:
 
                     results.append({
