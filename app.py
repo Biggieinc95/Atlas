@@ -79,17 +79,17 @@ if st.button("Run Market Scan", type="primary"):
                 elif indicators.get("data_status") == "INSUFFICIENT":
 
                     results.append({
-                        "Symbol": symbol,
-                        "Price": "N/A",
-                        "SMA 20": "N/A",
-                        "SMA 50": "N/A",
-                        "RSI": "N/A",
-                        "Signal": "INSUFFICIENT DATA",
-                        "Details": (
-                            f"Records received: "
-                            f"{indicators.get('records_received', 0)}"
-                        )
-                    })
+           elif indicators.get("data_status") == "ERROR":
+
+    results.append({
+        "Symbol": symbol,
+        "Price": "N/A",
+        "SMA 20": "N/A",
+        "SMA 50": "N/A",
+        "RSI": "N/A",
+        "Signal": "ERROR",
+        "Details": indicators.get("error", "Unknown error")
+    })
 
                 else:
 
