@@ -52,18 +52,21 @@ if st.button("Run Market Scan"):
                 analysis = analyze_symbol(symbol)
 
                 indicators = analysis.get("indicators", {})
+                
+if indicators and indicators.get("price") is not None:
+    st.write(f"Price: ${indicators['price']}")
+    st.write(f"SMA 20: {indicators['sma20']}")
+    st.write(f"SMA 50: {indicators['sma50']}")
+    st.write(f"RSI: {indicators['rsi']}")
 
-                if indicators:
-                    signal = strategy.decide(indicators)
+elif indicators and indicators.get("data_status") == "INSUFFICIENT":
+    st.warning(
+        f"Only {indicators['records_received']} market-data records received. "
+        "At least 50 are needed."
+    )
 
-                    results.append({
-                        "Symbol": symbol,
-                        "Price": indicators["price"],
-                        "SMA20": indicators["sma20"],
-                        "SMA50": indicators["sma50"],
-                        "RSI": indicators["rsi"],
-                        "Signal": signal
-                    })
+else:
+    st.warning("No usable market data received.")  
 
                 else:
                     results.append({
