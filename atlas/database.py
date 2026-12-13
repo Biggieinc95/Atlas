@@ -120,7 +120,8 @@ def save_price_history(symbol, data):
 
         connection.commit()
 
-    return len(records)
+print(f"ATLAS DATABASE: Saved {len(records)} records for {symbol}")
+return len(records)
 
 
 # ==========================================
