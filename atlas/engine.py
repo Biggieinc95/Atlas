@@ -53,6 +53,18 @@ def get_market_data(symbol, days=120):
     data = data.sort_index()
 
     saved_records = save_price_history(symbol, data)
+    data = data.sort_index()
+
+saved_records = save_price_history(symbol, data)
+
+print("ATLAS DATABASE TEST:", symbol, saved_records)
+
+print(
+    f"ATLAS: {symbol} downloaded {len(data)} "
+    f"records and saved {saved_records} records."
+)
+
+return data
 
     print(
         f"ATLAS: {symbol} downloaded {len(data)} "
