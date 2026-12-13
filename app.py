@@ -269,3 +269,64 @@ st.error(
 st.caption(
     "No live orders or paper orders are placed by this dashboard."
 )
+
+# ==========================================
+# HISTORICAL DATABASE
+# ==========================================
+
+from atlas.database import (
+    get_database_summary,
+    load_price_history
+)
+
+st.divider()
+
+st.header("ATLAS Historical Database")
+
+if st.button("Inspect Historical Database"):
+
+    try:
+
+        summary = get_database_summary()
+
+        if summary.empty:
+
+            st.warning(
+                "The historical database is currently empty. "
+                "Run a market scan first."
+            )
+
+        else:
+
+            st.subheader("Database Overview")
+
+            st.dataframe(
+                summary,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.subheader("Stored Price History")
+
+            selected_symbol = st.selectbox(
+                "Select a stock",
+                summary["symbol"].tolist()
+            )
+
+            history = load_price_history(selected_symbol)
+
+            st.dataframe(
+                history,
+                use_container_width=True
+            )
+
+            st.success(
+                f"{len(history)} historical records loaded "
+                f"for {selected_symbol}."
+            )
+
+    except Exception as error:
+
+        st.error(
+            f"Database Error: {error}"
+        )
