@@ -1,6 +1,7 @@
 
 import pandas as pd
 import yfinance as yf
+from atlas.database import save_price_history
 
 
 # ==========================================
