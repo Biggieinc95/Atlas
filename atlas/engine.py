@@ -50,11 +50,16 @@ def get_market_data(symbol, days=120):
 
     data = data.dropna(subset=["close"])
 
-data = data.sort_index()
+    data = data.sort_index()
 
-save_price_history(symbol, data)
+    saved_records = save_price_history(symbol, data)
 
-return data
+    print(
+        f"ATLAS: {symbol} downloaded {len(data)} "
+        f"records and saved {saved_records} records."
+    )
+
+    return data
 
 
 # ==========================================
