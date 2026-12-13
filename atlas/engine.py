@@ -17,43 +17,39 @@ def get_market_data(symbol, days=120):
     start = end - timedelta(days=days * 2)
 
     request = StockBarsRequest(
-        symbol_or_symbols=symbol,
+        symbol_or_symbols=[symbol],
         timeframe=TimeFrame.Day,
         start=start,
         end=end,
-        limit=days,
+        limit=1000,
         feed=DataFeed.IEX
     )
 
-    bars = client.get_stock_bars(request).df
+    response = client.get_stock_bars(request)
 
-    if bars.empty:
+    data = response.df
+
+    if data.empty:
         return pd.DataFrame()
 
-    if isinstance(bars.index, pd.MultiIndex):
-        try:
-            bars = bars.xs(symbol)
-        except KeyError:
+    if isinstance(data.index, pd.MultiIndex):
+        if symbol in data.index.get_level_values(0):
+            data = data.xs(symbol, level=0)
+        else:
             return pd.DataFrame()
 
-    return bars
+    return data.sort_index()
 
 
 def calculate_indicators(data):
 
-    if data is None:
+    if data is None or data.empty:
         return {
             "data_status": "NO_DATA",
             "records_received": 0
         }
 
     records = len(data)
-
-    if records == 0:
-        return {
-            "data_status": "NO_DATA",
-            "records_received": 0
-        }
 
     if records < 50:
         return {
@@ -63,15 +59,16 @@ def calculate_indicators(data):
 
     close = data["close"]
 
-    sma20 = close.rolling(20).mean().iloc[-1]
-    sma50 = close.rolling(50).mean().iloc[-1]
+    sma20 = close.rolling(window=20).mean().iloc[-1]
+    sma50 = close.rolling(window=50).mean().iloc[-1]
 
     delta = close.diff()
+
     gains = delta.clip(lower=0)
     losses = -delta.clip(upper=0)
 
-    avg_gain = gains.rolling(14).mean().iloc[-1]
-    avg_loss = losses.rolling(14).mean().iloc[-1]
+    avg_gain = gains.rolling(window=14).mean().iloc[-1]
+    avg_loss = losses.rolling(window=14).mean().iloc[-1]
 
     if avg_loss == 0:
         rsi = 100.0
@@ -92,6 +89,7 @@ def calculate_indicators(data):
 def analyze_symbol(symbol):
 
     try:
+
         data = get_market_data(symbol)
 
         indicators = calculate_indicators(data)
@@ -101,12 +99,12 @@ def analyze_symbol(symbol):
             "indicators": indicators
         }
 
-    except Exception as e:
+    except Exception as error:
 
         return {
             "symbol": symbol,
             "indicators": {
                 "data_status": "ERROR",
-                "error": str(e)
+                "error": str(error)
             }
         }
