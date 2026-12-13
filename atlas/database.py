@@ -34,6 +34,12 @@ def initialize_database():
         """)
 
         connection.commit()
+                stored_count = connection.execute(
+            "SELECT COUNT(*) FROM price_history"
+        ).fetchone()[0]
+
+        print("ATLAS VERIFIED DATABASE:", DB_PATH)
+        print("ATLAS VERIFIED ROW COUNT:", stored_count)
 
 
 def save_price_history(symbol, data):
