@@ -10,36 +10,32 @@ from atlas.broker import get_data_client
 
 
 def get_market_data(symbol, days=120):
+def get_market_data(symbol, days=120):
 
-    client = get_data_client()
+    import yfinance as yf
 
-    end = datetime.now(timezone.utc)
-    start = end - timedelta(days=days * 2)
-
-    request = StockBarsRequest(
-        symbol_or_symbols=[symbol],
-        timeframe=TimeFrame.Day,
-        start=start,
-        end=end,
-        limit=1000,
-        feed=DataFeed.IEX
+    data = yf.download(
+        symbol,
+        period=f"{days * 2}d",
+        interval="1d",
+        auto_adjust=True,
+        progress=False,
+        threads=False
     )
 
-    response = client.get_stock_bars(request)
-
-    data = response.df
-
-    if data.empty:
+    if data is None or data.empty:
         return pd.DataFrame()
 
-    if isinstance(data.index, pd.MultiIndex):
-        if symbol in data.index.get_level_values(0):
-            data = data.xs(symbol, level=0)
-        else:
-            return pd.DataFrame()
+    # Handle newer yfinance multi-level column format
+    if isinstance(data.columns, pd.MultiIndex):
+        data.columns = data.columns.get_level_values(0)
+
+    data = data.dropna(subset=["Close"])
+
+    # Convert Yahoo Finance column names to lowercase
+    data.columns = [str(col).lower() for col in data.columns]
 
     return data.sort_index()
-
 
 def calculate_indicators(data):
 
