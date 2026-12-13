@@ -6,7 +6,7 @@ import pandas as pd
 
 
 DB_PATH = (
-    Path(__file__).resolve().parent
+    Path(__file__).resolve().parent.parent
     / "atlas_data.db"
 )
 print("ATLAS DATABASE LOCATION:", DB_PATH)
