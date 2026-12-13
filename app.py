@@ -270,43 +270,67 @@ st.caption(
     "No live orders or paper orders are placed by this dashboard."
 )
 
+
 # ==========================================
-# HISTORICAL DATABASE
+# HISTORICAL DATABASE DIAGNOSTICS
 # ==========================================
 
+import sqlite3
+from pathlib import Path
+
 from atlas.database import (
+    DB_PATH,
+    initialize_database,
     get_database_summary,
     load_price_history
 )
 
 st.divider()
+st.header("ATLAS Historical Database Diagnostics")
 
-st.header("ATLAS Historical Database")
+st.write("Database file location:")
+st.code(str(DB_PATH))
+
+st.write("Database file exists:")
+st.write(DB_PATH.exists())
+
+if DB_PATH.exists():
+    st.write("Database file size:")
+    st.write(f"{DB_PATH.stat().st_size:,} bytes")
 
 if st.button("Inspect Historical Database"):
 
     try:
+        initialize_database()
+
+        with sqlite3.connect(DB_PATH) as connection:
+
+            count = connection.execute(
+                "SELECT COUNT(*) FROM price_history"
+            ).fetchone()[0]
+
+            symbols = connection.execute(
+                "SELECT DISTINCT symbol FROM price_history"
+            ).fetchall()
+
+        st.metric("Total Stored Records", count)
+
+        st.write("Stored Symbols:")
+        st.write([item[0] for item in symbols])
 
         summary = get_database_summary()
 
         if summary.empty:
-
-            st.warning(
-                "The historical database is currently empty. "
-                "Run a market scan first."
-            )
+            st.warning("SQLite reports zero historical records.")
 
         else:
-
-            st.subheader("Database Overview")
+            st.success("Historical records found!")
 
             st.dataframe(
                 summary,
                 use_container_width=True,
                 hide_index=True
             )
-
-            st.subheader("Stored Price History")
 
             selected_symbol = st.selectbox(
                 "Select a stock",
@@ -320,13 +344,6 @@ if st.button("Inspect Historical Database"):
                 use_container_width=True
             )
 
-            st.success(
-                f"{len(history)} historical records loaded "
-                f"for {selected_symbol}."
-            )
-
     except Exception as error:
+        st.exception(error)
 
-        st.error(
-            f"Database Error: {error}"
-        )
