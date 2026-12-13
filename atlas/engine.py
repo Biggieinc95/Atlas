@@ -10,7 +10,6 @@ from atlas.broker import get_data_client
 
 
 def get_market_data(symbol, days=120):
-def get_market_data(symbol, days=120):
 
     import yfinance as yf
 
