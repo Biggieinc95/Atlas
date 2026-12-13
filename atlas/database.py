@@ -5,19 +5,11 @@ from pathlib import Path
 import pandas as pd
 
 
-# ==========================================
-# DATABASE CONFIGURATION
-# ==========================================
-
 DB_PATH = (
     Path(__file__).resolve().parent.parent
     / "atlas_data.db"
 )
 
-
-# ==========================================
-# INITIALIZE DATABASE
-# ==========================================
 
 def initialize_database():
 
@@ -25,32 +17,24 @@ def initialize_database():
 
         connection.execute("""
             CREATE TABLE IF NOT EXISTS price_history (
-
                 symbol TEXT NOT NULL,
                 date TEXT NOT NULL,
-
                 open REAL,
                 high REAL,
                 low REAL,
                 close REAL,
                 volume REAL,
-
                 PRIMARY KEY (symbol, date)
             )
         """)
 
         connection.execute("""
-            CREATE INDEX IF NOT EXISTS
-            idx_price_symbol
+            CREATE INDEX IF NOT EXISTS idx_price_symbol
             ON price_history(symbol)
         """)
 
         connection.commit()
 
-
-# ==========================================
-# SAVE HISTORICAL PRICE DATA
-# ==========================================
 
 def save_price_history(symbol, data):
 
@@ -65,11 +49,7 @@ def save_price_history(symbol, data):
     ]
 
     required = [
-        "open",
-        "high",
-        "low",
-        "close",
-        "volume"
+        "open", "high", "low", "close", "volume"
     ]
 
     for column in required:
@@ -90,14 +70,22 @@ def save_price_history(symbol, data):
 
     for _, row in frame.iterrows():
 
+        values = []
+
+        for column in required:
+            value = row[column]
+
+            if pd.isna(value):
+                value = None
+            else:
+                value = float(value)
+
+            values.append(value)
+
         records.append((
             row["symbol"],
             row["date"],
-            row["open"],
-            row["high"],
-            row["low"],
-            row["close"],
-            row["volume"]
+            *values
         ))
 
     initialize_database()
@@ -106,27 +94,18 @@ def save_price_history(symbol, data):
 
         connection.executemany("""
             INSERT OR REPLACE INTO price_history
-            (
-                symbol,
-                date,
-                open,
-                high,
-                low,
-                close,
-                volume
-            )
+            (symbol, date, open, high, low, close, volume)
             VALUES (?, ?, ?, ?, ?, ?, ?)
         """, records)
 
         connection.commit()
 
-print(f"ATLAS DATABASE: Saved {len(records)} records for {symbol}")
-return len(records)
+    print(
+        f"ATLAS DATABASE: Saved {len(records)} records for {symbol}"
+    )
 
+    return len(records)
 
-# ==========================================
-# LOAD HISTORICAL PRICE DATA
-# ==========================================
 
 def load_price_history(symbol):
 
@@ -146,17 +125,11 @@ def load_price_history(symbol):
         )
 
     if not data.empty:
-
         data["date"] = pd.to_datetime(data["date"])
-
         data = data.set_index("date")
 
     return data
 
-
-# ==========================================
-# DATABASE SUMMARY
-# ==========================================
 
 def get_database_summary():
 
@@ -171,11 +144,8 @@ def get_database_summary():
                 COUNT(*) AS records,
                 MIN(date) AS first_date,
                 MAX(date) AS latest_date
-
             FROM price_history
-
             GROUP BY symbol
-
             ORDER BY symbol
             """,
             connection
