@@ -50,7 +50,11 @@ def get_market_data(symbol, days=120):
 
     data = data.dropna(subset=["close"])
 
-    return data.sort_index()
+data = data.sort_index()
+
+save_price_history(symbol, data)
+
+return data
 
 
 # ==========================================
