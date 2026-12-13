@@ -103,7 +103,7 @@ def analyze_symbol(symbol):
 
         return {
             "symbol": symbol,
-            "indicators": {
+            "indicators": indicators
                 "data_status": "ERROR",
                 "error": str(error)
             }
