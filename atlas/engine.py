@@ -1,3 +1,4 @@
+
 import pandas as pd
 import yfinance as yf
 
@@ -9,9 +10,6 @@ from atlas.database import save_price_history
 # ==========================================
 
 def get_market_data(symbol, days=120):
-    """
-    Download historical daily stock data from Yahoo Finance.
-    """
 
     data = yf.download(
         tickers=symbol,
@@ -49,26 +47,15 @@ def get_market_data(symbol, days=120):
         raise ValueError("Closing price data is missing.")
 
     data = data.dropna(subset=["close"])
-
     data = data.sort_index()
 
+    # Save historical data
     saved_records = save_price_history(symbol, data)
-    data = data.sort_index()
-
-saved_records = save_price_history(symbol, data)
-
-print("ATLAS DATABASE TEST:", symbol, saved_records)
-
-print(
-    f"ATLAS: {symbol} downloaded {len(data)} "
-    f"records and saved {saved_records} records."
-)
-
-return data
 
     print(
-        f"ATLAS: {symbol} downloaded {len(data)} "
-        f"records and saved {saved_records} records."
+        f"ATLAS DATABASE TEST: {symbol} "
+        f"downloaded {len(data)} records; "
+        f"saved {saved_records} records."
     )
 
     return data
@@ -79,9 +66,6 @@ return data
 # ==========================================
 
 def calculate_indicators(data):
-    """
-    Calculate moving averages and RSI.
-    """
 
     if data is None or data.empty:
         return {
@@ -131,7 +115,6 @@ def calculate_indicators(data):
         rs = avg_gain / avg_loss
         rsi = 100 - (100 / (1 + rs))
 
-    # Validate calculations
     if pd.isna(sma20) or pd.isna(sma50) or pd.isna(rsi):
         return {
             "data_status": "CALCULATION_ERROR",
@@ -153,14 +136,10 @@ def calculate_indicators(data):
 # ==========================================
 
 def analyze_symbol(symbol):
-    """
-    Download and analyze one stock symbol.
-    """
 
     try:
 
         data = get_market_data(symbol)
-
         indicators = calculate_indicators(data)
 
         return {
