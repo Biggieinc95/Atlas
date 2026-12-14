@@ -546,3 +546,123 @@ if st.button("Run Quantitative Research"):
             st.subheader("Research Errors")
             st.dataframe(failed, use_container_width=True)
 
+
+# ==========================================
+# ATLAS OUT-OF-SAMPLE VALIDATION DASHBOARD
+# ==========================================
+
+from atlas.validation import (
+    generate_validation_report
+)
+
+st.divider()
+
+st.header("ATLAS Strategy Validation")
+
+st.write(
+    "Test RSI, MACD, and Combined strategies "
+    "using a 70/30 training and testing split, "
+    "plus walk-forward validation."
+)
+
+if st.button("Run Strategy Validation"):
+
+    symbols = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA"]
+
+    strategies = ["RSI", "MACD", "COMBINED"]
+
+    from atlas.database import load_price_history
+
+    validation_results = []
+
+    with st.spinner("Running out-of-sample validation..."):
+
+        for symbol in symbols:
+
+            history = load_price_history(symbol)
+
+            for strategy in strategies:
+
+                if history is None or history.empty:
+
+                    continue
+
+                report = generate_validation_report(
+                    history,
+                    strategy
+                )
+
+                if report["status"] == "OK":
+
+                    validation = report["validation"]
+                    out_sample = validation["out_of_sample"]
+                    benchmark = validation["buy_hold"]
+                    walk = report["walk_forward"]
+
+                    validation_results.append({
+                        "Symbol": symbol,
+                        "Strategy": strategy,
+                        "Test Return (%)": out_sample["total_return"],
+                        "Buy & Hold (%)": benchmark["total_return"],
+                        "Max Drawdown (%)": out_sample["maximum_drawdown"],
+                        "Sharpe": out_sample["sharpe_ratio"],
+                        "Consistency (%)": (
+                            walk.get("consistency_percentage")
+                            if walk.get("status") == "OK"
+                            else None
+                        ),
+                        "P-Value": validation["p_value"],
+                        "Significant": validation[
+                            "statistically_significant_5pct"
+                        ]
+                    })
+
+    if validation_results:
+
+        import pandas as pd
+
+        results_df = pd.DataFrame(validation_results)
+
+        st.success(
+            f"Completed {len(results_df)} validation tests."
+        )
+
+        st.subheader("Out-of-Sample Results")
+
+        st.dataframe(
+            results_df,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.subheader("Testing Returns")
+
+        st.bar_chart(
+            results_df.pivot(
+                index="Symbol",
+                columns="Strategy",
+                values="Test Return (%)"
+            )
+        )
+
+        st.subheader("Walk-Forward Consistency")
+
+        st.bar_chart(
+            results_df.pivot(
+                index="Symbol",
+                columns="Strategy",
+                values="Consistency (%)"
+            )
+        )
+
+        st.caption(
+            "These are historical simulations, not forecasts. "
+            "Statistical significance does not establish future profitability."
+        )
+
+    else:
+
+        st.warning(
+            "No validation results were generated. "
+            "Check historical data and error logs."
+        )
