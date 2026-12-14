@@ -788,3 +788,111 @@ if st.button("Run ATLAS Intelligence Engine"):
             "Research decisions only. Approval does not authorize "
             "orders. Paper and live execution remain disabled."
         )
+
+# ==========================================
+# ATLAS MARKET REGIME DASHBOARD
+# ==========================================
+
+from atlas.regime_detection import (
+    detect_market_regime,
+    analyze_market
+)
+
+from atlas.database import load_price_history
+
+st.divider()
+
+st.header("ATLAS Market Regime Intelligence")
+
+st.write(
+    "ATLAS identifies market trends and volatility "
+    "to understand the conditions in which strategies operate."
+)
+
+if st.button("Analyze Market Regimes"):
+
+    symbols = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA"]
+
+    market_data = {}
+
+    with st.spinner("Analyzing market conditions..."):
+
+        for symbol in symbols:
+
+            market_data[symbol] = load_price_history(symbol)
+
+        market_report = analyze_market(market_data)
+
+    if market_report["status"] != "OK":
+
+        st.warning("Insufficient market data.")
+
+    else:
+
+        st.subheader("Overall Market Conditions")
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric(
+            "Overall Trend",
+            market_report["overall_trend"]
+        )
+
+        col2.metric(
+            "Bullish",
+            market_report["bullish_symbols"]
+        )
+
+        col3.metric(
+            "Bearish",
+            market_report["bearish_symbols"]
+        )
+
+        col4.metric(
+            "Sideways",
+            market_report["sideways_symbols"]
+        )
+
+        regime_rows = []
+
+        for symbol, report in market_report["symbols"].items():
+
+            if report["status"] == "OK":
+
+                regime_rows.append({
+                    "Symbol": symbol,
+                    "Regime": report["regime"],
+                    "Trend": report["trend"],
+                    "Volatility": report["volatility"],
+                    "20-Day Return (%)": report["return_20d"],
+                    "Price": report["price"],
+                    "SMA 20": report["sma20"],
+                    "SMA 50": report["sma50"]
+                })
+
+        regime_df = pd.DataFrame(regime_rows)
+
+        st.subheader("Individual Stock Regimes")
+
+        st.dataframe(
+            regime_df,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.subheader("Market Trend Distribution")
+
+        st.bar_chart(
+            pd.DataFrame({
+                "Stocks": [
+                    market_report["bullish_symbols"],
+                    market_report["bearish_symbols"],
+                    market_report["sideways_symbols"]
+                ]
+            }, index=["Bullish", "Bearish", "Sideways"])
+        )
+
+        st.caption(
+            "Regimes are historical classifications, not predictions "
+            "or trading instructions."
+        )
