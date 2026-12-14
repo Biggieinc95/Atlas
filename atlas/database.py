@@ -5,16 +5,11 @@ from pathlib import Path
 import pandas as pd
 
 
-DB_PATH = (
-    Path(__file__).resolve().parent.parent
-    / "atlas_data.db"
-)
-print("ATLAS DATABASE LOCATION:", DB_PATH)
+DB_PATH = Path(__file__).resolve().parent.parent / "atlas_data.db"
+
 
 def initialize_database():
-
     with sqlite3.connect(DB_PATH) as connection:
-
         connection.execute("""
             CREATE TABLE IF NOT EXISTS price_history (
                 symbol TEXT NOT NULL,
@@ -34,36 +29,22 @@ def initialize_database():
         """)
 
         connection.commit()
-                stored_count = connection.execute(
-            "SELECT COUNT(*) FROM price_history"
-        ).fetchone()[0]
-
-        print("ATLAS VERIFIED DATABASE:", DB_PATH)
-        print("ATLAS VERIFIED ROW COUNT:", stored_count)
 
 
 def save_price_history(symbol, data):
-
     if data is None or data.empty:
         return 0
 
     frame = data.copy()
+    frame.columns = [str(column).lower() for column in frame.columns]
 
-    frame.columns = [
-        str(column).lower()
-        for column in frame.columns
-    ]
-
-    required = [
-        "open", "high", "low", "close", "volume"
-    ]
+    required = ["open", "high", "low", "close", "volume"]
 
     for column in required:
         if column not in frame.columns:
             frame[column] = None
 
     frame = frame.reset_index()
-
     date_column = frame.columns[0]
 
     frame["date"] = pd.to_datetime(
@@ -75,7 +56,6 @@ def save_price_history(symbol, data):
     records = []
 
     for _, row in frame.iterrows():
-
         values = []
 
         for column in required:
@@ -97,7 +77,6 @@ def save_price_history(symbol, data):
     initialize_database()
 
     with sqlite3.connect(DB_PATH) as connection:
-
         connection.executemany("""
             INSERT OR REPLACE INTO price_history
             (symbol, date, open, high, low, close, volume)
@@ -106,19 +85,13 @@ def save_price_history(symbol, data):
 
         connection.commit()
 
-    print(
-        f"ATLAS DATABASE: Saved {len(records)} records for {symbol}"
-    )
-
     return len(records)
 
 
 def load_price_history(symbol):
-
     initialize_database()
 
     with sqlite3.connect(DB_PATH) as connection:
-
         data = pd.read_sql_query(
             """
             SELECT *
@@ -138,11 +111,9 @@ def load_price_history(symbol):
 
 
 def get_database_summary():
-
     initialize_database()
 
     with sqlite3.connect(DB_PATH) as connection:
-
         summary = pd.read_sql_query(
             """
             SELECT
