@@ -4,6 +4,13 @@ import numpy as np
 
 from atlas.database import load_price_history
 
+from atlas.quantitative import (
+    calculate_statistics,
+    calculate_risk,
+    calculate_expectancy,
+    monte_carlo_simulation
+)
+
 
 def prepare_data(symbol):
 
@@ -92,7 +99,7 @@ def evaluate_strategy(data, strategy_name):
     else:
         raise ValueError("Unknown strategy")
 
-    # Next-day execution to avoid using today's close
+    # Signals execute on the next trading day
     data["position"] = data["signal"].shift(1).fillna(0)
 
     data["market_return"] = (
@@ -112,6 +119,7 @@ def evaluate_strategy(data, strategy_name):
         - data["position_change"] * fee_rate
     )
 
+    # Portfolio growth
     data["equity"] = (
         1 + data["strategy_return"]
     ).cumprod()
@@ -120,16 +128,7 @@ def evaluate_strategy(data, strategy_name):
 
     drawdown = data["equity"] / peak - 1
 
-    total_return = (
-        data["equity"].iloc[-1] - 1
-    ) * 100
-
-    buy_hold_return = (
-        (1 + data["market_return"]).prod() - 1
-    ) * 100
-
-    max_drawdown = drawdown.min() * 100
-
+    # Identify completed trades
     changes = data["position"].diff().fillna(
         data["position"].iloc[0]
     )
@@ -159,21 +158,46 @@ def evaluate_strategy(data, strategy_name):
 
         trade_returns.append(trade_return)
 
-    completed_trades = len(trade_returns)
+    # Quantitative analysis
+    statistics = calculate_statistics(
+        data["strategy_return"]
+    )
 
-    win_rate = (
-        sum(r > 0 for r in trade_returns)
-        / completed_trades * 100
-        if completed_trades else 0
+    risk = calculate_risk(
+        data["strategy_return"]
+    )
+
+    expectancy = calculate_expectancy(
+        trade_returns
+    )
+
+    monte_carlo = monte_carlo_simulation(
+        data["strategy_return"]
     )
 
     return {
         "strategy": strategy_name,
-        "strategy_return": round(float(total_return), 2),
-        "buy_hold_return": round(float(buy_hold_return), 2),
-        "max_drawdown": round(float(max_drawdown), 2),
-        "completed_trades": completed_trades,
-        "win_rate": round(float(win_rate), 2)
+        "strategy_return": round(
+            float((data["equity"].iloc[-1] - 1) * 100), 2
+        ),
+        "buy_hold_return": round(
+            float(((1 + data["market_return"]).prod() - 1) * 100), 2
+        ),
+        "max_drawdown": round(
+            float(drawdown.min() * 100), 2
+        ),
+        "completed_trades": len(trade_returns),
+        "win_rate": round(
+            float(
+                sum(r > 0 for r in trade_returns)
+                / len(trade_returns) * 100
+            ) if trade_returns else 0,
+            2
+        ),
+        "statistics": statistics,
+        "risk": risk,
+        "expectancy": expectancy,
+        "monte_carlo": monte_carlo
     }
 
 
