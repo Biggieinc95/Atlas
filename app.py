@@ -347,3 +347,81 @@ if st.button("Inspect Historical Database"):
     except Exception as error:
         st.exception(error)
 
+
+
+# ==========================================
+# ATLAS BACKTESTING DASHBOARD
+# ==========================================
+
+from atlas.backtesting import run_backtest
+
+st.divider()
+st.header("ATLAS Strategy Backtesting")
+
+st.write(
+    "Test the moving-average strategy against "
+    "historical market data. Simulation only."
+)
+
+if st.button("Run Backtests on All Stocks"):
+
+    symbols = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA"]
+
+    results = []
+
+    with st.spinner("Running historical simulations..."):
+
+        for symbol in symbols:
+
+            result = run_backtest(symbol)
+
+            results.append(result)
+
+    successful = [
+        result for result in results
+        if result.get("status") == "OK"
+    ]
+
+    if successful:
+
+        st.success(
+            f"Completed {len(successful)} of "
+            f"{len(symbols)} backtests."
+        )
+
+        results_df = pd.DataFrame(successful)
+
+        st.dataframe(
+            results_df,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.subheader("Strategy vs Buy-and-Hold")
+
+        chart_df = results_df.set_index("symbol")[
+            ["strategy_return", "buy_hold_return"]
+        ]
+
+        st.bar_chart(chart_df)
+
+    else:
+
+        st.warning(
+            "No backtests completed. Check historical data."
+        )
+
+    failed = [
+        result for result in results
+        if result.get("status") != "OK"
+    ]
+
+    if failed:
+
+        st.subheader("Stocks Requiring Attention")
+
+        st.dataframe(
+            pd.DataFrame(failed),
+            use_container_width=True,
+            hide_index=True
+        )
