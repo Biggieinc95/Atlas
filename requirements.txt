@@ -4,3 +4,4 @@ numpy
 alpaca-py
 python-dotenv
 yfinance
+scipy
