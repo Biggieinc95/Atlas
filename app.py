@@ -666,3 +666,125 @@ if st.button("Run Strategy Validation"):
             "No validation results were generated. "
             "Check historical data and error logs."
         )
+
+# ==========================================
+# ATLAS AUTONOMOUS STRATEGY INTELLIGENCE
+# ==========================================
+
+from atlas.strategy_intelligence import (
+    evaluate_candidates,
+    select_best_candidates,
+    generate_intelligence_summary
+)
+
+from atlas.validation import generate_validation_report
+from atlas.database import load_price_history
+
+st.divider()
+
+st.header("ATLAS Strategy Intelligence")
+
+st.write(
+    "ATLAS independently evaluates strategy candidates "
+    "using out-of-sample returns, drawdown, consistency, "
+    "and risk-adjusted performance."
+)
+
+if st.button("Run ATLAS Intelligence Engine"):
+
+    symbols = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA"]
+    strategies = ["RSI", "MACD", "COMBINED"]
+
+    reports = []
+
+    with st.spinner("ATLAS is evaluating strategy candidates..."):
+
+        for symbol in symbols:
+
+            history = load_price_history(symbol)
+
+            if history is None or history.empty:
+                continue
+
+            for strategy in strategies:
+
+                try:
+
+                    report = generate_validation_report(
+                        history,
+                        strategy
+                    )
+
+                    report["symbol"] = symbol
+
+                    reports.append(report)
+
+                except Exception as error:
+
+                    reports.append({
+                        "status": "ERROR",
+                        "symbol": symbol,
+                        "strategy": strategy,
+                        "error": str(error)
+                    })
+
+        results = evaluate_candidates(reports)
+
+    if results.empty:
+
+        st.warning("No strategy candidates were evaluated.")
+
+    else:
+
+        summary = generate_intelligence_summary(results)
+
+        st.success(
+            f"Evaluation complete: "
+            f"{summary['candidates_evaluated']} candidates."
+        )
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Approved", summary["approved"])
+        col2.metric("Watch", summary["watch"])
+        col3.metric("Rejected", summary["rejected"])
+
+        st.subheader("ATLAS Decisions")
+
+        st.dataframe(
+            results,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.subheader("Strategy Score Comparison")
+
+        st.bar_chart(
+            results.set_index(
+                results["symbol"] + " - " + results["strategy"]
+            )["score"]
+        )
+
+        approved = select_best_candidates(results)
+
+        st.subheader("Approved for Paper Testing")
+
+        if approved.empty:
+
+            st.info(
+                "ATLAS found no strategies that currently meet "
+                "its approval criteria. No strategy was selected."
+            )
+
+        else:
+
+            st.dataframe(
+                approved,
+                use_container_width=True,
+                hide_index=True
+            )
+
+        st.caption(
+            "Research decisions only. Approval does not authorize "
+            "orders. Paper and live execution remain disabled."
+        )
