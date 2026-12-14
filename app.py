@@ -348,7 +348,6 @@ if st.button("Inspect Historical Database"):
         st.exception(error)
 
 
-
 # ==========================================
 # ATLAS BACKTESTING DASHBOARD
 # ==========================================
