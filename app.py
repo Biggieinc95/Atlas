@@ -424,3 +424,125 @@ if st.button("Run Backtests on All Stocks"):
             use_container_width=True,
             hide_index=True
         )
+
+# ==========================================
+# ATLAS QUANTITATIVE RESEARCH DASHBOARD
+# ==========================================
+
+from atlas.strategy_research import research_all_symbols
+
+st.divider()
+
+st.header("ATLAS Quantitative Research Center")
+
+st.write(
+    "Compare RSI, MACD, and Combined strategies "
+    "using historical market data and quantitative risk analysis."
+)
+
+if st.button("Run Quantitative Research"):
+
+    symbols = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA"]
+
+    with st.spinner("Running quantitative analysis..."):
+
+        research_results = research_all_symbols(symbols)
+
+    if research_results.empty:
+
+        st.warning("No research results were generated.")
+
+    else:
+
+        successful = research_results[
+            research_results["strategy"] != "ERROR"
+        ].copy()
+
+        failed = research_results[
+            research_results["strategy"] == "ERROR"
+        ]
+
+        if not successful.empty:
+
+            st.success(
+                f"Research completed: {len(successful)} strategy tests."
+            )
+
+            st.subheader("Strategy Performance")
+
+            display_columns = [
+                "symbol",
+                "strategy",
+                "strategy_return",
+                "buy_hold_return",
+                "max_drawdown",
+                "completed_trades",
+                "win_rate"
+            ]
+
+            st.dataframe(
+                successful[display_columns],
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.subheader("Strategy Return Comparison")
+
+            chart_data = successful.pivot(
+                index="symbol",
+                columns="strategy",
+                values="strategy_return"
+            )
+
+            st.bar_chart(chart_data)
+
+            st.subheader("Risk Comparison")
+
+            risk_data = successful.pivot(
+                index="symbol",
+                columns="strategy",
+                values="max_drawdown"
+            )
+
+            st.bar_chart(risk_data)
+
+            st.subheader("Detailed Quantitative Report")
+
+            selected_symbol = st.selectbox(
+                "Choose a stock",
+                sorted(successful["symbol"].unique()),
+                key="quant_symbol"
+            )
+
+            selected_strategy = st.selectbox(
+                "Choose a strategy",
+                ["RSI", "MACD", "COMBINED"],
+                key="quant_strategy"
+            )
+
+            selected = successful[
+                (successful["symbol"] == selected_symbol)
+                & (successful["strategy"] == selected_strategy)
+            ]
+
+            if not selected.empty:
+
+                report = selected.iloc[0]
+
+                st.write("Statistical Analysis")
+                st.json(report["statistics"])
+
+                st.write("Risk Analysis")
+                st.json(report["risk"])
+
+                st.write("Trade Expectancy")
+                st.json(report["expectancy"])
+
+                st.write("Monte Carlo Simulation")
+                st.json(report["monte_carlo"])
+
+        if not failed.empty:
+
+            st.subheader("Research Errors")
+            st.dataframe(failed, use_container_width=True)
+
