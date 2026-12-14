@@ -896,3 +896,94 @@ if st.button("Analyze Market Regimes"):
             "Regimes are historical classifications, not predictions "
             "or trading instructions."
         )
+
+# ==========================================
+# ATLAS 50-STOCK MARKET DATA COLLECTION
+# ==========================================
+
+from atlas.data_collector import (
+    collect_market_data,
+    get_collection_summary
+)
+
+from atlas.universe import (
+    get_all_symbols,
+    get_universe_statistics
+)
+
+st.divider()
+
+st.header("ATLAS Market-Wide Data Collection")
+
+universe_stats = get_universe_statistics()
+
+st.write(
+    "ATLAS can now collect historical market data "
+    "across its expanded 50-stock research universe."
+)
+
+st.metric(
+    "Stocks in Research Universe",
+    universe_stats["total_stocks"]
+)
+
+if st.button("Collect Historical Data — 50 Stocks"):
+
+    progress_bar = st.progress(0)
+
+    status_text = st.empty()
+
+    def update_progress(completed, total, symbol):
+
+        progress_bar.progress(
+            min(completed / total, 1.0)
+        )
+
+        status_text.write(
+            f"Processing {completed}/{total}: {symbol}"
+        )
+
+    with st.spinner("Collecting historical market data..."):
+
+        results = collect_market_data(
+            symbols=get_all_symbols(),
+            days=120,
+            batch_size=5,
+            progress_callback=update_progress
+        )
+
+    summary = get_collection_summary(results)
+
+    st.subheader("Collection Summary")
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric("Successful", summary["successful"])
+    col2.metric("Failed", summary["failed"])
+    col3.metric("Price Records", summary["records"])
+
+    st.subheader("Individual Stock Results")
+
+    st.dataframe(
+        results,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    if summary["failed"] == 0:
+
+        st.success(
+            "All stocks successfully processed."
+        )
+
+    else:
+
+        st.warning(
+            "Some stocks could not be collected. "
+            "Review the results table."
+        )
+
+    st.caption(
+        "Historical data collection only. "
+        "No trading orders are generated."
+    )
