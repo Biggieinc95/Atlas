@@ -987,3 +987,47 @@ if st.button("Collect Historical Data — 50 Stocks"):
         "Historical data collection only. "
         "No trading orders are generated."
     )
+
+# ==========================================
+# ATLAS DATABASE VERIFICATION
+# ==========================================
+
+from atlas.database import get_database_summary
+
+st.divider()
+
+st.header("ATLAS Database Verification")
+
+if st.button("Verify Stored Market Data"):
+
+    database_summary = get_database_summary()
+
+    if database_summary.empty:
+
+        st.warning("No historical records found.")
+
+    else:
+
+        total_records = int(
+            database_summary["records"].sum()
+        )
+
+        stocks_stored = len(database_summary)
+
+        col1, col2 = st.columns(2)
+
+        col1.metric("Stocks Stored", stocks_stored)
+
+        col2.metric("Total Price Records", total_records)
+
+        st.subheader("Stored Stock History")
+
+        st.dataframe(
+            database_summary,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.success(
+            "Database verification completed."
+        )
